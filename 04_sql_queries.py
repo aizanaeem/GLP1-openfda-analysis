@@ -170,6 +170,7 @@ FROM glp1_reports g
 JOIN reports r           ON r.report_id   = g.report_id
 JOIN report_reactions rr ON rr.report_id  = g.report_id
 JOIN reactions x         ON x.reaction_id = rr.reaction_id
+WHERE x.term <> 'HOSPITALISATION'
 GROUP BY x.term
 HAVING COUNT(DISTINCT g.report_id) >= 100
 ORDER BY pct_hospitalized DESC
