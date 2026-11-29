@@ -1,0 +1,49 @@
+=== Nov 29, 2026 ===
+What I did:
+- Made the project folder
+- Checked Python version: 3.13
+- Got my openFDA API key and tested it in the browser — it worked
+What I learned:
+- An API key is like a password that lets my code ask the FDA for data
+Problems:
+- (write any problem, or "none")
+Next:
+- Download the GLP-1 data
+- Wrote 01_fetch_data.py and learned what each part does
+- Fixed an error: my_key.txt was missing from the project folder, so I made it again
+- Ran the download script. 
+- Learned: the script skips files it already has, so it's safe to run again;
+  404 means "no reports found" (e.g. tirzepatide before 2022)
+- Downloaded 340 files from openFDA (about 1 GB). Pull date: Nov 29, 2026
+- Saved this version to GitHub (commit: "Add script to download GLP-1 reports")
+- Created 02_build_database.py, which turns the raw JSON into a 3NF SQLite database
+- Next: go through the database code section by section, then run it
+- Ran 02_build_database.py and created glp1.db
+- Result: 28,940 reports, 28,940 patients, 95,896 report-reaction links,
+  152,361 report-drug links, 4,496 reaction terms, 9,076 drug names,
+  13,077 daily count rows; skipped 353 duplicate reports
+- The database has 13 tables:
+    lookup tables: reporter_types, sexes, outcomes, drug_roles (codes -> words)
+    main tables: reports, patients, drugs, reactions, manufacturers
+    link tables: report_drugs, report_reactions, drug_manufacturers
+    plus daily_counts (exact number of reports per day, for Q1)
+- Mistake + fix: typed "git commit" and "git push" on one line and got an
+  error. Fixed by running each command on its own line.
+- Saved to GitHub (commit 5a605e1)
+- Next: explore the data before writing the 5 SQL questions
+- Explored the database (03_explore.py)
+- Found: indications use mixed capital letters, so I'll use UPPER() to group them
+- Found: weight-related reasons (weight control, obesity, weight decreased,
+  overweight) appear for GLP-1s, which supports Q2
+- Found: semaglutide reports are Ozempic and Rybelsus; Wegovy is missing
+  (probably not tagged with the generic name in openFDA). Limitation to note.
+- Found: about 60% of patients have an age listed, 91% have a sex rest of the info is missing 
+
+
+
+
+
+
+
+
+

@@ -6,7 +6,8 @@ It makes:    glp1.db
 
 The big idea:
     One raw report = one patient + a LIST of drugs + a LIST of reactions,
-    plus codes like "1" or "801" that mean nothing on their own.
+    plus codes like "1" or "801" that 
+mean nothing on their own.
     We split it into small tables so nothing is repeated,
     and we keep the meaning of every code in its own lookup table.
 """
@@ -269,6 +270,7 @@ for g in GLP1:
     cur.executemany("INSERT OR IGNORE INTO daily_counts VALUES (?, ?, ?)",
                     [(did, to_date(r["time"]), r["count"]) for r in rows])
 
+con.commit()
 
 # 6. QUICK CHECK: how many rows in each table
 
