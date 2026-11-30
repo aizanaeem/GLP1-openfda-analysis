@@ -2,3 +2,4 @@ my_key.txt
 raw/
 *.db
 __pycache__/
+raw_first100/

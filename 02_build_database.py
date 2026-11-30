@@ -1,13 +1,12 @@
 """
-we are turning the messy JSON files into a clean SQLite database (3NF).
+Step 2 of the project: turn the messy JSON files into a clean SQLite database (3NF).
 
 How to run:  python 02_build_database.py
 It makes:    glp1.db
 
 The big idea:
     One raw report = one patient + a LIST of drugs + a LIST of reactions,
-    plus codes like "1" or "801" that 
-mean nothing on their own.
+    plus codes like "1" or "801" that mean nothing on their own.
     We split it into small tables so nothing is repeated,
     and we keep the meaning of every code in its own lookup table.
 """
@@ -25,8 +24,9 @@ con = sqlite3.connect(DB)
 cur = con.cursor()
 cur.execute("PRAGMA foreign_keys = ON")  # make SQLite check that links are real
 
-# 1. MAKING THE TABLES
-
+# ---------------------------------------------------------------
+# 1. MAKE THE TABLES
+# ---------------------------------------------------------------
 cur.executescript("""
 -- lookup tables: one row per code, so each label is saved only once
 CREATE TABLE reporter_types (reporter_type_id INTEGER PRIMARY KEY, label TEXT NOT NULL);
@@ -42,7 +42,8 @@ CREATE TABLE reports (
     hospitalized     INTEGER NOT NULL,
     died             INTEGER NOT NULL,
     reporter_type_id INTEGER REFERENCES reporter_types(reporter_type_id),
-    country          TEXT
+    country          TEXT,
+    sample_weight    REAL NOT NULL            -- how many real reports this one "speaks for"
 );
 
 -- one row per report (the patient in that report)
@@ -105,9 +106,9 @@ CREATE TABLE daily_counts (
 );
 """)
 
-
+# ---------------------------------------------------------------
 # 2. FILL THE LOOKUP TABLES (meanings come from the openFDA docs)
-
+# ---------------------------------------------------------------
 cur.executemany("INSERT INTO reporter_types VALUES (?, ?)", [
     (1, "Physician"), (2, "Pharmacist"), (3, "Other health professional"),
     (4, "Lawyer"), (5, "Consumer")])
@@ -120,9 +121,9 @@ cur.executemany("INSERT INTO drug_roles VALUES (?, ?)", [
     (1, "Suspect"), (2, "Also taken"), (3, "Interacting")])
 
 
-
-# 3. SMALL HELPERS (LIKE WE ARE DEFINING SOME FUNCTIONS THAT WE ARE GOING TO USE OVER AND OVER AGAIN
-
+# ---------------------------------------------------------------
+# 3. SMALL HELPERS
+# ---------------------------------------------------------------
 def to_int(x):
     """Turn '1' into 1. Give back None if it is empty or strange."""
     try:
@@ -186,9 +187,9 @@ def get_reaction_id(term):
     return reaction_ids[term]
 
 
-
+# ---------------------------------------------------------------
 # 4. READ EVERY REPORT FILE AND FILL THE TABLES
-
+# ---------------------------------------------------------------
 seen = set()                              # report ids we already saved
 dupes = 0
 files = sorted(f for f in glob.glob(os.path.join("raw", "*.json"))
@@ -196,7 +197,14 @@ files = sorted(f for f in glob.glob(os.path.join("raw", "*.json"))
 
 for i, path in enumerate(files, start=1):
     with open(path) as f:
-        reports = json.load(f).get("results", [])
+        data = json.load(f)
+    reports = data.get("results", [])
+
+    # sample weight: if a month had 1,700 reports and we took 100,
+    # each saved report "speaks for" 1,700 / 100 = 17 reports
+    meta = data.get("meta", {})
+    total, sampled = meta.get("total_in_month"), meta.get("sampled") or len(reports)
+    weight = total / sampled if total and sampled else 1.0
 
     for rep in reports:
         rid = rep.get("safetyreportid")
@@ -210,13 +218,14 @@ for i, path in enumerate(files, start=1):
 
         # --- the report itself ---
         reporter = to_int((rep.get("primarysource") or {}).get("qualification"))
-        cur.execute("INSERT INTO reports VALUES (?, ?, ?, ?, ?, ?, ?)", (
+        cur.execute("INSERT INTO reports VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (
             rid, date,
             1 if rep.get("serious") == "1" else 0,
             1 if rep.get("seriousnesshospitalization") == "1" else 0,
             1 if rep.get("seriousnessdeath") == "1" else 0,
             reporter if reporter in (1, 2, 3, 4, 5) else None,   # only codes we know
             rep.get("occurcountry"),
+            weight,
         ))
 
         # --- the patient ---
@@ -257,9 +266,9 @@ for i, path in enumerate(files, start=1):
     if i % 50 == 0:
         print(f"read {i} of {len(files)} files...")
 
-
+# ---------------------------------------------------------------
 # 5. THE EXACT DAILY COUNTS (one file per drug)
-
+# ---------------------------------------------------------------
 for g in GLP1:
     path = os.path.join("raw", f"{g.lower()}_daily_counts.json")
     if not os.path.exists(path):
@@ -272,8 +281,9 @@ for g in GLP1:
 
 con.commit()
 
+# ---------------------------------------------------------------
 # 6. QUICK CHECK: how many rows in each table
-
+# ---------------------------------------------------------------
 print(f"\nSkipped {dupes:,} duplicate reports\n")
 tables = [t for (t,) in cur.execute(
     "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]

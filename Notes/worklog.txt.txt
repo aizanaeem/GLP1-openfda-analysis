@@ -38,7 +38,88 @@ Next:
 - Found: semaglutide reports are Ozempic and Rybelsus; Wegovy is missing
   (probably not tagged with the generic name in openFDA). Limitation to note.
 - Found: about 60% of patients have an age listed, 91% have a sex rest of the info is missing 
+=== Nov 29, 2026 (afternoon/evening) ===
 
+TOOLS
+- Switched from Notepad to VS Code: it colors the code, shows mistakes,
+  and has the terminal built in
+- Opened GLP1_Project as a folder in VS Code; the Python extension is installed
+- Learned: Notepad and VS Code are just two ways to open the same .py files.
+  The files live in my folder; Python runs them from the terminal
+
+SQL QUERIES (04_sql_queries.py)
+- Created 04_sql_queries.py: 9 SQL queries for my 5 questions
+  (Q1a, Q1b, Q2a, Q2b, Q3a, Q3b, Q4a, Q4b, Q5 + Q5_baseline)
+- Used a CTE (WITH ... AS) called glp1_reports so I don't repeat the same
+  "GLP-1 is the suspect drug" filter in every query
+- Used CASE + LIKE + UPPER to sort messy indications into 4 groups:
+  Weight loss, Diabetes, Other, Unknown (Q2)
+- Used ROW_NUMBER() OVER (PARTITION BY drug) to rank reactions within
+  each drug (Q3b), a window function from class
+- Used HAVING to keep only reactions with 100+ reports (Q4a)
+- Joins used in Q1b, Q2, Q3, Q4, Q5 (project needs at least 2)
+- Saved all results to sql_results.txt using:
+  python 04_sql_queries.py > sql_results.txt
+
+FIRST RESULTS (from the first-100-per-month sample)
+- Q1: exact yearly counts (from daily_counts) show tirzepatide reports grew
+  from 5,052 (2022) to 62,324 (2025); semaglutide from 1,596 (2019) to
+  20,019 (2025); dulaglutide shrank after 2021
+- Q1: tirzepatide patients are youngest (avg ~50-56), dulaglutide oldest (~61-63)
+- Q2: weight-loss share of known reasons: tirzepatide 32%, liraglutide 31%,
+  semaglutide 14%, dulaglutide 2%; Ozempic weight-loss use rose from
+  6.6% (2019) to about 20% (2022-2025)
+- Q3: semaglutide = mostly stomach problems (nausea, vomiting, diarrhea);
+  tirzepatide #1 = dosing errors ("incorrect dose administered" 24.6%)
+- Q4: ketoacidosis, acute pancreatitis, intestinal obstruction, kidney
+  injury most often lead to hospital; men more often serious in every age group
+- Q5: reports that also list statins, aspirin or blood-pressure drugs were
+  80-91% serious vs 48% overall. Probably older/sicker patients and doctor
+  reports, not proof of a dangerous drug combination
+- Fix: removed "HOSPITALISATION" from Q4a. It is not a real reaction, just
+  the word "hospital stay", so it always showed 100%
+
+CHECKING MY SAMPLE (important!)
+- Semaglutide 86.6% serious vs tirzepatide 9.1% looked too big to trust
+- Wrote check_serious.py: asks openFDA to COUNT serious vs not serious over
+  ALL reports 2019-2025 (uses every report, not just my sample)
+- True numbers: semaglutide 51.0%, tirzepatide 16.8%, liraglutide 65.9%,
+  dulaglutide 26.0%
+- Conclusion: my sample was lopsided. Version 1 took the FIRST 100 reports
+  of each month, and FDA's order is not random
+- The real gap still exists (51% vs 17%), just much smaller than my sample said
+
+FIXING THE SAMPLE (01_fetch_data.py version 2)
+- Renamed the old data folder: ren raw raw_first100 (kept it to compare
+  before/after) and added raw_first100/ to .gitignore
+- New method: for each month, first ask how many reports there are in total.
+  If 100 or fewer, take all. If more, pick 5 random starting spots and take
+  20 reports from each (using "skip")
+- Made the random picks repeatable: the same picks for each drug + month,
+  even if the download restarts
+- Started re-downloading the fair sample
+
+PROBLEMS DURING THE DOWNLOAD
+- Error 1: "500 Server Error". The FDA website had a temporary problem.
+  Fix: wait 10 seconds and retry, up to 5 times
+- Error 2: "ReadTimeout". FDA didn't answer within 60 seconds.
+  Fix: also retry on timeouts and connection problems (wait 20 seconds,
+  up to 5 times)
+- Each time, re-running continued where it stopped, because the code skips
+  files it already saved
+- Learned: real APIs fail sometimes, so code should retry instead of crashing
+
+SMALL LESSONS
+- Each git command goes on its own line (typing two on one line gave an error)
+- Pressing Ctrl+S inside the terminal opens a "search" mode. Ctrl+C or Esc exits it
+- Closing a tab (X) does not delete the file
+- My API key appeared in a screenshot and an error message, so I'll make a
+  new key when the project is done
+
+NEXT
+- When the download finishes: rebuild the database (02_build_database.py),
+  rerun the SQL (04_sql_queries.py > sql_results.txt), and compare with the
+  first results
 
 
 
