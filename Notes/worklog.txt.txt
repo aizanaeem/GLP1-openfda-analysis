@@ -120,11 +120,29 @@ NEXT
 - When the download finishes: rebuild the database (02_build_database.py),
   rerun the SQL (04_sql_queries.py > sql_results.txt), and compare with the
   first results
+- Rebuilt the database with sample weights: 26,200 unique reports
+- Skipped 3,093 duplicates: random groups inside a month can overlap, and
+  some reports mention two GLP-1s (so they appear in two drugs' files).
+  Each report is kept only once.
+- Weighted results now match the truth: semaglutide 52.2% serious (truth 51.0%),
+  tirzepatide 18.1% (truth 16.8%). The weighting method works.
+- Final findings:
+  Q1: tirzepatide reports 5,052 (2022) -> 62,324 (2025); tirzepatide patients youngest (~48-55)
+  Q2: weight-loss share: tirzepatide 46%, liraglutide 33%, semaglutide 15%,
+      dulaglutide 2%; Ozempic weight-loss use 4.7% (2019) -> ~20% (2022-23)
+  Q3: semaglutide 52% serious, mostly stomach problems; tirzepatide 18%,
+      #1 = dosing mistakes (21%) and injection-site problems
+  Q4: intestinal obstruction, kidney injury, gut slowing, ketoacidosis,
+      gallstones, acute pancreatitis most often mean hospital; men 45+ most at risk
+  Q5: overall 27% serious; with statins/acid drugs/gabapentin/aspirin 80-93%.
+      Signal to monitor, likely sicker patients, not proof
 
-
-
-
-
+- Created 05_pandas_queries.py: the same 10 queries in pandas
+  (merge = JOIN, groupby = GROUP BY, np.select = CASE,
+   groupby().cumcount() = ROW_NUMBER)
+- Wrote a same() function that compares SQL and pandas results
+  (allows tiny rounding differences)
+- Result: all 10 matched (YES), so the answers are double-checked
 
 
 

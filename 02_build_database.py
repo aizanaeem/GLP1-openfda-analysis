@@ -1,15 +1,18 @@
 """
-Step 2 of the project: turn the messy JSON files into a clean SQLite database (3NF).
-
-How to run:  python 02_build_database.py
-It makes:    glp1.db
-
-The big idea:
-    One raw report = one patient + a LIST of drugs + a LIST of reactions,
-    plus codes like "1" or "801" that mean nothing on their own.
-    We split it into small tables so nothing is repeated,
-    and we keep the meaning of every code in its own lookup table.
+Step 2: Convert the raw JSON files into a clean SQLite database.
+To run this file: python 02_build_database.py
+The code takes the downloaded JSON files, cleans up the data,
+and saves everything into a database called glp1.db.
+The main idea:
+Each report contains information about one patient, along with a
+list of drugs and reactions. It also has codes like "1" or "801"
+that are not easy to understand on their own.
+We separated the data into smaller tables to avoid repeating
+the same information. We also created lookup tables to explain
+what each code means. This helps keep the database organized
+and easier to work with.
 """
+
 import os
 import json
 import glob
@@ -24,9 +27,7 @@ con = sqlite3.connect(DB)
 cur = con.cursor()
 cur.execute("PRAGMA foreign_keys = ON")  # make SQLite check that links are real
 
-# ---------------------------------------------------------------
 # 1. MAKE THE TABLES
-# ---------------------------------------------------------------
 cur.executescript("""
 -- lookup tables: one row per code, so each label is saved only once
 CREATE TABLE reporter_types (reporter_type_id INTEGER PRIMARY KEY, label TEXT NOT NULL);
@@ -106,9 +107,8 @@ CREATE TABLE daily_counts (
 );
 """)
 
-# ---------------------------------------------------------------
-# 2. FILL THE LOOKUP TABLES (meanings come from the openFDA docs)
-# ---------------------------------------------------------------
+
+# 2. FILL THE LOOKUP TABLES 
 cur.executemany("INSERT INTO reporter_types VALUES (?, ?)", [
     (1, "Physician"), (2, "Pharmacist"), (3, "Other health professional"),
     (4, "Lawyer"), (5, "Consumer")])
@@ -121,9 +121,8 @@ cur.executemany("INSERT INTO drug_roles VALUES (?, ?)", [
     (1, "Suspect"), (2, "Also taken"), (3, "Interacting")])
 
 
-# ---------------------------------------------------------------
+
 # 3. SMALL HELPERS
-# ---------------------------------------------------------------
 def to_int(x):
     """Turn '1' into 1. Give back None if it is empty or strange."""
     try:
@@ -138,19 +137,19 @@ def to_date(d):
 
 
 def age_in_years(value, unit):
-    """openFDA gives age plus a unit code. Turn everything into years."""
+    
     if value is None:
         return None
     try:
         value = float(value)
     except ValueError:
         return None
-    # how many of this unit fit in one year
+    
     per_year = {"800": 0.1, "801": 1, "802": 12, "803": 52, "804": 365, "805": 8760}
     if unit not in per_year:
-        return None                       # a unit we do not know, so skip it
+        return None                       
     years = value / per_year[unit]
-    return round(years, 1) if 0 <= years <= 120 else None   # drop silly ages
+    return round(years, 1) if 0 <= years <= 120 else None   
 
 
 def which_glp1(name):
@@ -161,12 +160,12 @@ def which_glp1(name):
     return None
 
 
-# little memories (dictionaries) so we don't ask the database again and again
+# dictionary so we don't ask the database again and again
 drug_ids, maker_ids, reaction_ids = {}, {}, {}
 
 
 def get_drug_id(name):
-    if name not in drug_ids:              # new drug: add it and remember its id
+    if name not in drug_ids:              
         cur.execute("INSERT INTO drugs (generic_name, glp1_ingredient) VALUES (?, ?)",
                     (name, which_glp1(name)))
         drug_ids[name] = cur.lastrowid
@@ -187,9 +186,7 @@ def get_reaction_id(term):
     return reaction_ids[term]
 
 
-# ---------------------------------------------------------------
 # 4. READ EVERY REPORT FILE AND FILL THE TABLES
-# ---------------------------------------------------------------
 seen = set()                              # report ids we already saved
 dupes = 0
 files = sorted(f for f in glob.glob(os.path.join("raw", "*.json"))
@@ -223,7 +220,7 @@ for i, path in enumerate(files, start=1):
             1 if rep.get("serious") == "1" else 0,
             1 if rep.get("seriousnesshospitalization") == "1" else 0,
             1 if rep.get("seriousnessdeath") == "1" else 0,
-            reporter if reporter in (1, 2, 3, 4, 5) else None,   # only codes we know
+            reporter if reporter in (1, 2, 3, 4, 5) else None,   
             rep.get("occurcountry"),
             weight,
         ))
@@ -237,15 +234,14 @@ for i, path in enumerate(files, start=1):
             sex if sex in (0, 1, 2) else None,
         ))
 
-        # --- the LIST of drugs: one row each in report_drugs ---
+        # --- the list of drugs ---
         for drug in p.get("drug", []):
             ofda = drug.get("openfda", {})
             typed = (drug.get("medicinalproduct") or "UNKNOWN").strip().upper()
-            # use FDA's clean generic name if it has one, else the name typed in
             name = (ofda.get("generic_name") or [typed])[0].strip().upper()
             did = get_drug_id(name)
 
-            for company in ofda.get("manufacturer_name", []):   # a list inside the list
+            for company in ofda.get("manufacturer_name", []):   
                 mid = get_maker_id(company.strip())
                 cur.execute("INSERT OR IGNORE INTO drug_manufacturers VALUES (?, ?)", (did, mid))
 
@@ -254,7 +250,7 @@ for i, path in enumerate(files, start=1):
                 rid, did, role if role in (1, 2, 3) else None,
                 typed, drug.get("drugindication")))
 
-        # --- the LIST of reactions: one row each in report_reactions ---
+        # --- the list of reactions ---
         for rx in p.get("reaction", []):
             term = (rx.get("reactionmeddrapt") or "").strip().upper()
             if not term:
@@ -266,9 +262,7 @@ for i, path in enumerate(files, start=1):
     if i % 50 == 0:
         print(f"read {i} of {len(files)} files...")
 
-# ---------------------------------------------------------------
 # 5. THE EXACT DAILY COUNTS (one file per drug)
-# ---------------------------------------------------------------
 for g in GLP1:
     path = os.path.join("raw", f"{g.lower()}_daily_counts.json")
     if not os.path.exists(path):
@@ -281,9 +275,7 @@ for g in GLP1:
 
 con.commit()
 
-# ---------------------------------------------------------------
-# 6. QUICK CHECK: how many rows in each table
-# ---------------------------------------------------------------
+# 6.  how many rows in each table
 print(f"\nSkipped {dupes:,} duplicate reports\n")
 tables = [t for (t,) in cur.execute(
     "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]

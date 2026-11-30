@@ -1,21 +1,24 @@
 """
-Step 5 of the project: answer the SAME questions with pandas,
-then check the answers match the SQL ones.
-
-How to run:  python 05_pandas_queries.py
-
-The idea:
-    SQL JOIN      ->  pandas .merge()
-    SQL GROUP BY  ->  pandas .groupby()
-    SQL CASE      ->  pandas np.select()
-    If both ways give the same numbers, we can trust the answers.
+Step 5: Answer the same project questions using pandas and compare
+the results with our SQL queries.
+To run this file: python 05_pandas_queries.py
+We are using pandas to answer the same 5 questions we answered
+in Step 4 using SQL. After that, we compare both results to make
+sure the answers match.
+We use pandas methods that do the same work as SQL:
+- SQL JOIN is done using pandas .merge()
+- SQL GROUP BY is done using pandas .groupby()
+- SQL CASE is done using pandas np.select()
+If both methods give us the same results, it helps us make sure
+our answers are correct.
 """
+
 import sqlite3
 import importlib
 import numpy as np
 import pandas as pd
 
-# our SQL file's name starts with a number, so we load it this way
+# loading our SQL file
 sql = importlib.import_module("04_sql_queries")
 
 # ---------- load every table one time into pandas ----------
@@ -34,7 +37,7 @@ def wavg(df, col):
     return (df[w] * df[col]).sum() / df[w].sum()
 
 
-# one row per report where a GLP-1 is the suspect drug (same as the SQL CTE)
+# one row per report where a GLP-1 is the suspect drug 
 glp1 = (t["report_drugs"]
         .merge(t["drugs"], on="drug_id")
         .query("glp1_ingredient.notna() and role_id == 1", engine="python")
@@ -55,7 +58,7 @@ def reason_group(indication):
         default="Other")
 
 
-# ---------- the questions ----------
+# ---------- the same 5 questions ----------
 def q1a():
     df = t["daily_counts"].merge(t["drugs"], on="drug_id")
     df["year"] = df["receive_date"].str[:4]

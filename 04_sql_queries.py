@@ -1,27 +1,28 @@
 """
-Step 4 of the project: answer the 5 questions with SQL (SQLite).
-
-How to run:  python 04_sql_queries.py
-
-Some questions have two parts (a and b), so there are 9 queries in total.
-Every query only looks at reports where a GLP-1 is the "suspect" drug.
-
-Version 2: weighted results.
-    We sampled 100 reports every month, but busy months (like 2025) have far
-    more reports than quiet months (like 2019). So each report gets a
-    sample_weight = (reports that month) / (reports we sampled that month).
-    Percentages and averages use these weights, so every month counts as much
-    as it really should.
-    Weighted average = SUM(weight * value) / SUM(weight)
+Step 4: Use SQL queries to answer the 5 project questions.
+To run this file: python 04_sql_queries.py
+Some questions have two parts (a and b), so we have 9 queries
+in total. All queries only include reports where a GLP-1 drug
+is listed as the suspect drug.
+Version 2: Weighted results
+We noticed that some months have many more reports than others.
+For example, 2025 has more reports than 2019. Since we only
+sampled 100 reports from each month, the results could be unfair.
+To fix this, we added a sample_weight for each report. It is
+calculated using the total number of reports in that month divided
+by the number of reports we sampled.
+We use these weights when calculating percentages and averages.
+This helps each month have the right amount of influence on the
+final results.
+Weighted average = SUM(weight * value) / SUM(weight)
 """
+
 import sqlite3
 import pandas as pd
 
 DB = "glp1.db"
 pd.set_option("display.width", 140)
 
-# This small piece is used by many queries, so we keep it in one place.
-# It gives one row per report where a GLP-1 is the suspect drug (role 1).
 GLP1_REPORTS = """
 glp1_reports AS (
     SELECT DISTINCT rd.report_id, d.glp1_ingredient AS drug
@@ -33,11 +34,8 @@ glp1_reports AS (
 
 QUERIES = {}
 
-# ------------------------------------------------------------------
 # Q1. How has the number of reports changed each year, and are
 #     patients getting younger?
-# ------------------------------------------------------------------
-
 # Q1a: exact yearly totals, from the daily counts table (no sample, no weights needed)
 QUERIES["Q1a"] = """
 SELECT strftime('%Y', dc.receive_date) AS year,
@@ -64,9 +62,7 @@ GROUP BY year, g.drug
 ORDER BY year, g.drug;
 """
 
-# ------------------------------------------------------------------
 # Q2. How often are these drugs reported as used for weight loss?
-# ------------------------------------------------------------------
 
 # This sorts each "reason" (indication) into 4 simple groups.
 # UPPER() fixes the mixed capital letters we found while exploring.
@@ -122,9 +118,7 @@ GROUP BY year
 ORDER BY year;
 """
 
-# ------------------------------------------------------------------
 # Q3. Semaglutide vs tirzepatide: common reactions and seriousness
-# ------------------------------------------------------------------
 
 # Q3a: weighted share of reports that were serious, led to hospital, or death
 QUERIES["Q3a"] = "WITH " + GLP1_REPORTS + """
@@ -140,8 +134,6 @@ GROUP BY g.drug;
 """
 
 # Q3b: top 10 reactions for each, as a weighted % of that drug's reports.
-# ROW_NUMBER() OVER (PARTITION BY ...) is a window function: it ranks
-# reactions separately inside each drug.
 QUERIES["Q3b"] = "WITH " + GLP1_REPORTS + """,
 totals AS (
     SELECT g.drug, SUM(r.sample_weight) AS total_w
@@ -172,12 +164,9 @@ WHERE rank <= 10
 ORDER BY drug, rank;
 """
 
-# ------------------------------------------------------------------
 # Q4. Which reactions most often lead to hospital, and who is most at risk?
-# ------------------------------------------------------------------
 
 # Q4a: reactions with the highest (weighted) hospital rate, only reactions in 100+ sampled reports.
-# "HOSPITALISATION" is left out because it is not a real reaction (always 100%).
 QUERIES["Q4a"] = "WITH " + GLP1_REPORTS + """,
 per_report AS (      -- one row per (report, reaction), even if a report has 2 GLP-1s
     SELECT DISTINCT g.report_id, rr.reaction_id
@@ -218,10 +207,9 @@ GROUP BY age_group, sex
 ORDER BY age_group, sex;
 """
 
-# ------------------------------------------------------------------
 # Q5. Which other drugs show up most often alongside GLP-1s
 #     in serious reports?
-# ------------------------------------------------------------------
+
 QUERIES["Q5"] = "WITH " + GLP1_REPORTS + """,
 others AS (
     SELECT DISTINCT g.report_id, d.generic_name AS other_drug

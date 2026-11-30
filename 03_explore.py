@@ -23,7 +23,7 @@ WHERE d.glp1_ingredient IS NOT NULL AND rd.role_id = 1
 GROUP BY drug ORDER BY reports DESC;
 """)
 
-# the most common reasons people took a GLP-1 (for Q2)
+# the most common reasons people took a GLP-1 (we need it for Q2)
 show("Top 25 reasons (indications) for GLP-1s", """
 SELECT rd.indication, COUNT(*) AS n
 FROM report_drugs rd JOIN drugs d ON d.drug_id = rd.drug_id
