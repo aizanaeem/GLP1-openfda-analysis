@@ -113,3 +113,11 @@ At the end, we reviewed our project files and cleaned up the comments and docstr
 We also checked the Python files for syntax errors using `py_compile`. The checks completed successfully.
 We reviewed the database, confirmed that the 10 SQL and pandas comparisons matched, and checked that all five charts were saved correctly.
 Our final project includes the openFDA data collection script, the SQLite database-building script, the exploration script, the SQL queries, the pandas queries, the Plotly chart script, and the Dash website. Together, these parts allow us to collect, organize, analyze, compare, and present GLP-1 adverse-event report data.
+
+- Made the main report PDF for the P&T committee (5 findings,
+  charts, recommendations, limitations)
+- Made the presentation slides (code -> finding -> decision
+  for each question, plus the Dash app demo slide)
+- Uploaded the report, worklog and slides to GitHub
+- Fixed a commit problem: the file name needed a capital P
+- Still to do: Medium article, README, new API key, practice talk
