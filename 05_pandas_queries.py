@@ -21,7 +21,7 @@ import pandas as pd
 # loading our SQL file
 sql = importlib.import_module("04_sql_queries")
 
-# ---------- load every table one time into pandas ----------
+# load every table one time into pandas 
 with sqlite3.connect("glp1.db") as con:
     t = {name: pd.read_sql_query(f"SELECT * FROM {name}", con)
          for name in ["reports", "patients", "drugs", "report_drugs", "reactions",
@@ -58,7 +58,7 @@ def reason_group(indication):
         default="Other")
 
 
-# ---------- the same 5 questions ----------
+# the same 5 questions 
 def q1a():
     df = t["daily_counts"].merge(t["drugs"], on="drug_id")
     df["year"] = df["receive_date"].str[:4]
@@ -199,7 +199,7 @@ def q5_baseline():
                          "pct_serious": [round(100 * wavg(df, "serious"), 1)]})
 
 
-# ---------- compare pandas with SQL ----------
+# compare pandas with SQL
 def same(a, b):
     """True if two tables hold the same values. Numbers may differ by tiny rounding (<= 0.1)."""
     b = b[a.columns]
