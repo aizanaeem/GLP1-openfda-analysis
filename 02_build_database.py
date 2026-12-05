@@ -27,7 +27,7 @@ con = sqlite3.connect(DB)
 cur = con.cursor()
 cur.execute("PRAGMA foreign_keys = ON")  # make SQLite check that links are real
 
-# 1. MAKE THE TABLES
+# MAKE THE TABLES
 cur.executescript("""
 -- lookup tables: one row per code, so each label is saved only once
 CREATE TABLE reporter_types (reporter_type_id INTEGER PRIMARY KEY, label TEXT NOT NULL);
@@ -108,7 +108,7 @@ CREATE TABLE daily_counts (
 """)
 
 
-# 2. FILL THE LOOKUP TABLES 
+# FILL THE LOOKUP TABLES 
 cur.executemany("INSERT INTO reporter_types VALUES (?, ?)", [
     (1, "Physician"), (2, "Pharmacist"), (3, "Other health professional"),
     (4, "Lawyer"), (5, "Consumer")])
@@ -184,7 +184,7 @@ def get_reaction_id(term):
     return reaction_ids[term]
 
 
-# 4. READ EVERY REPORT FILE AND FILL THE TABLES
+# READ EVERY REPORT FILE AND FILL THE TABLES
 seen = set()                              # report ids we already saved
 dupes = 0
 files = sorted(f for f in glob.glob(os.path.join("raw", "*.json"))
@@ -260,7 +260,7 @@ for i, path in enumerate(files, start=1):
     if i % 50 == 0:
         print(f"read {i} of {len(files)} files...")
 
-# 5. THE EXACT DAILY COUNTS (one file per drug)
+# THE EXACT DAILY COUNTS (one file per drug)
 for g in GLP1:
     path = os.path.join("raw", f"{g.lower()}_daily_counts.json")
     if not os.path.exists(path):
