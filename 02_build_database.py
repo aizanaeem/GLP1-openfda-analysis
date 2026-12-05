@@ -121,8 +121,6 @@ cur.executemany("INSERT INTO drug_roles VALUES (?, ?)", [
     (1, "Suspect"), (2, "Also taken"), (3, "Interacting")])
 
 
-
-# 3. SMALL HELPERS
 def to_int(x):
     """Turn '1' into 1. Give back None if it is empty or strange."""
     try:
