@@ -58,7 +58,7 @@ try again. It will try up to 5 times before stopping.
             print(f"  connection problem ({type(e).__name__}), trying again in 20 seconds...")
             time.sleep(20)
             continue
-        if r.status_code == 404:              # 404 means "no reports found"
+        if r.status_code == 404:              
             return {"meta": {"results": {"total": 0}}, "results": []}
         if r.status_code == 429:              
             print("too fast, waiting 60 seconds...")
