@@ -116,8 +116,7 @@ Our final project includes the openFDA data collection script, the SQLite databa
 
 - Made the main report PDF for the P&T committee (5 findings,
   charts, recommendations, limitations)
-- Made the presentation slides (code -> finding -> decision
-  for each question, plus the Dash app demo slide)
+- Made the presentation slides for each question, plus the Dash app demo slide
 - Uploaded the report, worklog and slides to GitHub
 - Fixed a commit problem: the file name needed a capital P
 - Still to do: Medium article, README, new API key, practice talk
