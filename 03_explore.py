@@ -1,5 +1,5 @@
 """
-taking a first look inside the database before answering questions.
+taking a first look inside the database before answering questions. Exploring the data 
 Run:  python 03_explore.py
 """
 import sqlite3
