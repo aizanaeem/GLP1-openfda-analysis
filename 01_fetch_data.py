@@ -1,18 +1,12 @@
 """
-Step 1: Download GLP-1 side effect reports from the openFDA website.
-To run this file: python 01_fetch_data.py
-The code downloads reports for each drug and month and saves them
-in the raw folder.
-If the code stops before finishing, just run it again. It will skip
-the files that have already been downloaded.
+Step 1: Download GLP-1 side effect reports from the openFDA website. To run this file: python 01_fetch_data.py 
+The code downloads reports for each drug and month and saves them in the raw folder.
+If the code stops before finishing, just run it again. It will skip the files that have already been downloaded.
 Version 2: Random sampling
 In Version 1, we downloaded the first 100 reports from each month.
-After checking the results with the FDA's actual counts using
-check_serious.py, we noticed that our sample was not balanced.
-For example, semaglutide showed 86.6% serious reports in our sample,
-while the actual percentage was 51%.
-To improve this, we changed the sampling method. Now we randomly
-pick 5 groups of 20 reports from different spots in each month.
+After checking the results against the FDA's actual counts using check_serious.py, we noticed our sample was unbalanced.
+For example, semaglutide showed 86.6% serious reports in our sample, while the actual percentage was 51%.
+To improve this, we changed the sampling method. Now we randomly pick 5 groups of 20 reports from different spots each month.
 This should give us a more balanced sample.
 """
 
