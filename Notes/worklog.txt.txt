@@ -4,7 +4,7 @@
 ## 1. Project Setup and Data Collection
 
 We started by setting up our project folder and checking that Python 3.13 was installed. We also got an API key from openFDA and tested it to make sure we could access the FDA data.
-Next, we created `01_fetch_data.py` to download adverse-event reports for four GLP-1 drugs: semaglutide, tirzepatide, liraglutide, and dulaglutide. The script downloads reports by drug and month and saves the original JSON files in our project folder. We also added a feature that skips files that have already been downloaded, so we can restart the script without downloading everything again. When the API returns a 404 error, it means there are no reports available for that drug and month.
+Next, we created 01_fetch_data.py to download the adverse event reports for the four GLP-1 drugs (semaglutide, tirzepatide, liraglutide and dulaglutide). The script downloads the reports by drug and by month and saves the original JSON files in the project folder. We've also added a bit of code to skip over any files that have already been downloaded so that we can re-run the script without having to re-download everything. If the API returns a 404, then that simply means there are no reports for that drug and month.
 We downloaded 340 files from openFDA, which took up about 1 GB of space.
 During the download process, we received some temporary server errors (500 errors), timeouts, and connection problems. Instead of allowing the script to stop whenever one of these errors occurred, we added retry logic. The script now waits and tries again, up to five times. This made the download process more reliable, especially because we were working with a large amount of data.
 
